@@ -1,4 +1,4 @@
-"""微信登录二维码：在聊天里发指令，把最新的微信登录码发回来。
+"""微信登录二维码：在 AstrBot 面板和聊天里拿最新的微信登录码。
 
 这个插件配合 astrbot_plugin_wechat_agent 使用。
 二维码由微信适配器生成和刷新，本插件只负责读取并发送。
@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import base64
 import time
 from pathlib import Path
 from typing import Any
@@ -15,12 +16,20 @@ from astrbot.api.event import AstrMessageEvent, filter
 from astrbot.api.star import Context, Star, register
 from astrbot.core.utils.astrbot_path import get_astrbot_data_path
 
+try:
+    from astrbot.api.web import error_response, json_response, request
+except Exception:  # 老版本 AstrBot 没有页面 Web API，命令功能仍可用
+    error_response = None  # type: ignore[assignment]
+    json_response = None  # type: ignore[assignment]
+    request = None  # type: ignore[assignment]
+
 PLUGIN_NAME = "astrbot_plugin_wechat_qr"
-PLUGIN_VERSION = "v1.0.0"
+PLUGIN_VERSION = "v1.1.0"
 
 WECHAT_PLATFORM_TYPE = "wechat_agent"
 WECHAT_PLUGIN_DATA = "astrbot_plugin_wechat_agent"
 QR_FILENAME = "login_qr.png"
+MAX_QR_BYTES = 2_000_000
 
 DEFAULTS: dict[str, Any] = {
     "admin_only": True,
@@ -43,6 +52,118 @@ class WeChatQrPlugin(Star):
             self.config = {**DEFAULTS, **dict(config or {})}
         except Exception:
             self.config = dict(DEFAULTS)
+        self._register_page_api()
+
+    # ---------- 面板接口 ----------
+
+    def _register_page_api(self) -> None:
+        if json_response is None:
+            return
+        register_api = getattr(self.context, "register_web_api", None)
+        if not callable(register_api):
+            return
+        routes = (
+            ("page/status", self.page_status, ["GET"], "微信登录二维码状态"),
+            ("page/qr", self.page_qr, ["GET"], "微信登录二维码图片"),
+        )
+        for endpoint, handler, methods, desc in routes:
+            try:
+                register_api(f"/{PLUGIN_NAME}/{endpoint}", handler, methods, desc)
+            except Exception as exc:  # noqa: BLE001
+                logger.warning(f"[wechat_qr] 注册面板接口失败 {endpoint}: {exc}")
+
+    async def page_status(self):
+        """返回所有启用微信平台的二维码状态，供面板轮询。"""
+        max_age = self._max_qr_age()
+        platforms = []
+        for platform in self._wechat_platforms():
+            platform_id = self._platform_id(platform)
+            auto_login = self._to_bool(platform.get("auto_login", True), True)
+            platforms.append(self._page_qr_state(platform_id, auto_login, max_age))
+        return json_response(
+            {
+                "now": int(time.time()),
+                "maxQrAge": max_age,
+                "platforms": platforms,
+            }
+        )
+
+    async def page_qr(self):
+        """返回某个平台当前登录码的 PNG（base64），供面板显示。"""
+        platform_id = str(request.query.get("platform") or "").strip()
+        if not platform_id:
+            return error_response("缺少微信平台", status_code=400)
+        allowed = {
+            self._platform_id(platform) for platform in self._wechat_platforms()
+        }
+        if platform_id not in allowed:
+            return error_response("这个微信平台没有启用", status_code=404)
+        path = self._qr_path(platform_id)
+        try:
+            stat = path.stat()
+            if stat.st_size < 100:
+                return error_response("二维码图片还没生成好", status_code=404)
+            if stat.st_size > MAX_QR_BYTES:
+                return error_response("二维码文件过大", status_code=413)
+            raw = path.read_bytes()
+        except FileNotFoundError:
+            return error_response("现在没有待扫的微信登录码", status_code=404)
+        except OSError as exc:  # noqa: BLE001
+            return error_response(f"读取二维码失败：{exc}", status_code=500)
+        if len(raw) < 100:
+            return error_response("二维码图片还没生成好", status_code=404)
+        return json_response(
+            {
+                "platform": platform_id,
+                "contentType": "image/png",
+                "base64": base64.b64encode(raw).decode("ascii"),
+                "size": len(raw),
+                "mtime": int(stat.st_mtime),
+                "mtimeNs": stat.st_mtime_ns,
+                "version": f"{stat.st_mtime_ns}-{stat.st_size}",
+            }
+        )
+
+    def _page_qr_state(
+        self, platform_id: str, auto_login: bool, max_age: int
+    ) -> dict[str, Any]:
+        path = self._qr_path(platform_id)
+        state: dict[str, Any] = {
+            "id": platform_id,
+            "autoLogin": auto_login,
+            "qr": {
+                "exists": False,
+                "ready": False,
+                "stale": False,
+                "size": 0,
+                "mtime": 0,
+                "mtimeNs": 0,
+                "ageSeconds": 0,
+                "version": "",
+            },
+        }
+        try:
+            stat = path.stat()
+        except FileNotFoundError:
+            return state
+        except OSError as exc:  # noqa: BLE001
+            state["qr"]["error"] = f"读取二维码失败：{exc}"
+            return state
+        ready = stat.st_size >= 100
+        age = max(0, int(time.time() - stat.st_mtime))
+        state["qr"].update(
+            {
+                "exists": True,
+                "ready": ready,
+                "stale": bool(ready and max_age > 0 and age > max_age),
+                "size": stat.st_size,
+                "mtime": int(stat.st_mtime),
+                "mtimeNs": stat.st_mtime_ns,
+                "ageSeconds": age,
+                "version": f"{stat.st_mtime_ns}-{stat.st_size}",
+            }
+        )
+        return state
 
     # ---------- 配置 ----------
 
@@ -96,6 +217,10 @@ class WeChatQrPlugin(Star):
             / platform_id
             / QR_FILENAME
         )
+
+    @staticmethod
+    def _platform_id(platform: dict[str, Any]) -> str:
+        return str(platform.get("id") or "wechat")
 
     @staticmethod
     def _prefix(platform_id: str, many: bool) -> str:
@@ -166,7 +291,7 @@ class WeChatQrPlugin(Star):
         notes: list[str] = []
 
         for platform in platforms:
-            platform_id = str(platform.get("id") or "wechat")
+            platform_id = self._platform_id(platform)
             prefix = self._prefix(platform_id, many)
             auto_login = self._to_bool(platform.get("auto_login", True), True)
             qr_path = self._qr_path(platform_id)
@@ -196,12 +321,14 @@ class WeChatQrPlugin(Star):
                 if many:
                     yield event.plain_result(
                         f"找到 {len(platforms)} 个微信平台，登录码按平台发你。"
-                        "扫完在手机上点「登录」，过期了再发一次「微信扫码」。"
+                        "扫完在手机上点「登录」，过期了再发一次「微信扫码」，"
+                        "也可以去 AstrBot 面板里看。"
                     )
                 else:
                     yield event.plain_result(
                         "微信登录二维码来了，扫完在手机上点「登录」。"
-                        "码大约 2 分钟换一张，过期了再发一次「微信扫码」。"
+                        "码大约 2 分钟换一张，过期了再发一次「微信扫码」，"
+                        "也可以到 AstrBot 面板里看。"
                     )
 
             if many:

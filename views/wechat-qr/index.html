@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>微信登录二维码</title>
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <main class="page">
+      <header class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow">ASTRBOT 插件面板</p>
+          <h1>微信登录二维码</h1>
+          <p class="sub">
+            微信掉线时，不用等 QQ 在线。这里直接显示微信适配器最新生成的登录码。
+          </p>
+        </div>
+        <div class="live-pill" id="livePill" aria-live="polite">
+          <span class="live-dot" id="liveDot"></span>
+          <span id="liveText">正在读取最新状态</span>
+        </div>
+      </header>
+
+      <section class="metrics" id="metrics" aria-label="概览" hidden>
+        <div class="metric">
+          <span class="metric-label">微信平台</span>
+          <strong class="metric-value" id="metricPlatforms">-</strong>
+          <span class="metric-note" id="metricPlatformsNote">已启用</span>
+        </div>
+        <div class="metric">
+          <span class="metric-label">当前二维码</span>
+          <strong class="metric-value" id="metricQr">-</strong>
+          <span class="metric-note" id="metricQrNote">正在检查</span>
+        </div>
+        <div class="metric">
+          <span class="metric-label">自动扫码登录</span>
+          <strong class="metric-value small" id="metricAuto">-</strong>
+          <span class="metric-note">微信平台自己的设置</span>
+        </div>
+      </section>
+
+      <div class="error-banner" id="errorBanner" role="alert" hidden>
+        <span id="errorText"></span>
+        <button class="text-btn" id="errorRetry" type="button">重试</button>
+      </div>
+
+      <section class="empty" id="emptyState" hidden>
+        <div class="empty-mark" aria-hidden="true">
+          <svg viewBox="0 0 64 64" width="64" height="64" fill="none">
+            <rect x="6" y="6" width="16" height="16" rx="2" stroke="currentColor" stroke-width="3" />
+            <rect x="12" y="12" width="4" height="4" rx="1" fill="currentColor" />
+            <rect x="42" y="6" width="16" height="16" rx="2" stroke="currentColor" stroke-width="3" />
+            <rect x="48" y="12" width="4" height="4" rx="1" fill="currentColor" />
+            <rect x="6" y="42" width="16" height="16" rx="2" stroke="currentColor" stroke-width="3" />
+            <rect x="12" y="48" width="4" height="4" rx="1" fill="currentColor" />
+            <rect x="32" y="32" width="8" height="8" rx="2" fill="currentColor" />
+            <rect x="44" y="32" width="6" height="6" rx="1.5" fill="currentColor" />
+            <rect x="54" y="44" width="4" height="4" rx="1" fill="currentColor" />
+            <rect x="32" y="46" width="6" height="6" rx="1.5" fill="currentColor" />
+            <rect x="44" y="54" width="10" height="4" rx="1.5" fill="currentColor" />
+          </svg>
+        </div>
+        <h2>还没有找到可用的微信平台</h2>
+        <p>
+          先安装并启用「微信个人号适配器」，再在 AstrBot 里添加并启用一个微信平台。
+          这里会自动出现登录码。
+        </p>
+      </section>
+
+      <div class="layout" id="panelLayout" hidden>
+        <section class="card qr-card">
+          <div class="card-head">
+            <div>
+              <h2>扫码登录</h2>
+              <p class="card-sub">
+                用机器人那个手机微信扫下面的码，扫完在手机上点「登录」。
+              </p>
+            </div>
+            <button class="btn" id="refreshBtn" type="button">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden="true">
+                <path d="M20 11a8 8 0 1 0-2.34 5.66" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                <path d="M20 5v6h-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              <span id="refreshLabel">立即刷新</span>
+            </button>
+          </div>
+
+          <div class="platform-tabs" id="platformTabs" role="tablist" hidden></div>
+
+          <div class="qr-wrap">
+            <div class="qr-frame" id="qrFrame">
+              <img id="qrImage" alt="微信登录二维码" hidden />
+              <div class="qr-placeholder" id="qrPlaceholder">
+                <svg
+                  class="placeholder-mark"
+                  id="qrPlaceholderMark"
+                  viewBox="0 0 48 48"
+                  width="48"
+                  height="48"
+                  fill="none"
+                  aria-hidden="true"
+                  hidden
+                >
+                  <rect x="5" y="5" width="13" height="13" rx="2" stroke="currentColor" stroke-width="2.5" />
+                  <rect x="10" y="10" width="3" height="3" rx="0.8" fill="currentColor" />
+                  <rect x="30" y="5" width="13" height="13" rx="2" stroke="currentColor" stroke-width="2.5" />
+                  <rect x="35" y="10" width="3" height="3" rx="0.8" fill="currentColor" />
+                  <rect x="5" y="30" width="13" height="13" rx="2" stroke="currentColor" stroke-width="2.5" />
+                  <rect x="10" y="35" width="3" height="3" rx="0.8" fill="currentColor" />
+                  <rect x="23" y="23" width="6" height="6" rx="1.5" fill="currentColor" />
+                  <rect x="33" y="23" width="4" height="4" rx="1" fill="currentColor" />
+                  <rect x="40" y="33" width="3" height="3" rx="0.8" fill="currentColor" />
+                  <rect x="23" y="34" width="4" height="4" rx="1" fill="currentColor" />
+                  <rect x="34" y="40" width="7" height="3" rx="1" fill="currentColor" />
+                </svg>
+                <span class="spinner" id="qrSpinner" aria-hidden="true"></span>
+                <strong id="qrPlaceholderTitle">正在读取二维码</strong>
+                <span id="qrPlaceholderText">稍等一下</span>
+              </div>
+              <div class="qr-mask" id="qrMask" hidden>
+                <span>这张码可能已过期</span>
+              </div>
+            </div>
+            <div class="qr-status">
+              <span class="status-dot" id="qrStatusDot"></span>
+              <strong id="qrAge">-</strong>
+              <span id="qrNote"></span>
+            </div>
+          </div>
+        </section>
+
+        <aside class="side">
+          <section class="card details-card">
+            <h2>当前状态</h2>
+            <dl class="details" id="details"></dl>
+          </section>
+
+          <section class="card guide-card">
+            <h2>操作步骤</h2>
+            <ol class="steps">
+              <li>
+                <span class="step-no">1</span>
+                <div>
+                  <strong>手机微信扫码</strong>
+                  <p>用机器人那个微信号绑定的手机扫。</p>
+                </div>
+              </li>
+              <li>
+                <span class="step-no">2</span>
+                <div>
+                  <strong>在手机上点「登录」</strong>
+                  <p>扫码之后还需要确认一次。</p>
+                </div>
+              </li>
+              <li>
+                <span class="step-no">3</span>
+                <div>
+                  <strong>等这里自动换码</strong>
+                  <p>登录码大约每 2 分钟换一张，页面会自动更新。</p>
+                </div>
+              </li>
+            </ol>
+          </section>
+
+          <section class="card notice-card" id="noticeCard" hidden>
+            <h3 id="noticeTitle"></h3>
+            <p id="noticeText"></p>
+          </section>
+
+          <p class="safety">
+            登录码就是微信登录凭证，只在这个面板里看，别转发到群聊或发给别人。
+            自动扫码登录建议只在准备扫码时打开，扫完关回去。
+          </p>
+        </aside>
+      </div>
+    </main>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

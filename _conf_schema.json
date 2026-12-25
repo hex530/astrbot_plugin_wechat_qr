@@ -2,7 +2,7 @@
   "admin_only": {
     "description": "只允许管理员使用",
     "type": "bool",
-    "hint": "开启后，只有 AstrBot 的 admins_id 里的人发指令才会拿到二维码；关闭后任何人发指令都会收到。",
+    "hint": "只影响聊天指令：开启后，只有 AstrBot 的 admins_id 里的人发指令才会拿到二维码；关闭后任何人发指令都会收到。面板入口需要登录 AstrBot WebUI。",
     "default": true
   },
   "private_only": {
@@ -12,15 +12,15 @@
     "default": true
   },
   "platform_id": {
-    "description": "只发哪个微信平台的码",
+    "description": "只显示哪个微信平台的码",
     "type": "string",
-    "hint": "填「微信 (agent-wechat)」平台的 ID，比如 wechat。留空 = 自动找所有已启用的微信平台，有多个就逐个发。",
+    "hint": "填「微信 (agent-wechat)」平台的 ID，比如 wechat。留空 = 自动找所有已启用的微信平台，面板里可切换，指令会逐个发。",
     "default": ""
   },
   "max_qr_age": {
     "description": "二维码超过多少秒就算过期",
     "type": "int",
-    "hint": "微信登录码大约 2 分钟换一张。超过这个秒数的旧码不发，提示稍后再试；填 0 表示不检查。",
+    "hint": "微信登录码大约 2 分钟换一张。超过这个秒数的旧码，聊天指令不发，面板会标记为可能已过期；填 0 表示不检查。",
     "default": 120
   }
 }
