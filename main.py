@@ -1,7 +1,7 @@
 """微信登录二维码：在 AstrBot 面板和聊天里拿最新的微信登录码。
 
-这个插件配合 astrbot_plugin_wechat_agent 使用。
-二维码由微信适配器生成和刷新，本插件只负责读取并发送。
+这个插件配合小柠WeChat适配器（astrbot_plugin_xiaoning_wechat）使用。
+二维码由小柠WeChat适配器生成和刷新，本插件只负责读取并发送。
 """
 
 from __future__ import annotations
@@ -27,6 +27,8 @@ PLUGIN_NAME = "astrbot_plugin_wechat_qr"
 PLUGIN_VERSION = "v1.1.0"
 
 WECHAT_PLATFORM_TYPE = "wechat_agent"
+# 历史兼容目录：小柠WeChat 适配器也把 login_qr.png 写到这里。
+# 不要改成新插件 ID，否则本插件找不到登录码。
 WECHAT_PLUGIN_DATA = "astrbot_plugin_wechat_agent"
 QR_FILENAME = "login_qr.png"
 MAX_QR_BYTES = 2_000_000
@@ -281,7 +283,7 @@ class WeChatQrPlugin(Star):
         if not platforms:
             yield event.plain_result(
                 "没找到已启用的微信平台（wechat_agent）。"
-                "先把「微信个人号适配器」装好、平台启用，再来。"
+                "先把「小柠WeChat适配器」装好、平台启用，再来。"
             )
             return
 

@@ -1,6 +1,6 @@
 # 微信登录二维码
 
-给装了「微信个人号适配器 (agent-wechat)」的 AstrBot 用。
+给装了「小柠WeChat」微信适配器的 AstrBot 用。
 
 微信登录掉了，不用再登服务器捞二维码，也不用等 QQ 机器人在线：直接登录 AstrBot WebUI，在「扩展功能」里打开「微信登录二维码」面板，就能看到并扫描适配器最新生成的登录码。想用聊天指令也可以，管理员私聊机器人发一句 **微信扫码**，机器人会把当前最新的登录码发回来。
 
@@ -8,16 +8,18 @@
 
 - 做：在 AstrBot 面板里显示最新登录码，自动跟着换码；支持多个微信平台切换；也可以按聊天指令把码发回私聊。
 - 不做：不生成二维码、不登录微信、不保存账号信息、不保存登录状态。
-- 二维码的生成和自动刷新仍由 `astrbot_plugin_wechat_agent` 负责。这个插件只负责把最新生成的码展示出来。
+- 二维码的生成和自动刷新由 `astrbot_plugin_xiaoning_wechat`（小柠WeChat）适配器负责。这个插件只负责把最新生成的码展示出来。
 - 不绑定机器：装在别的 AstrBot 上也能用，只需要那台机器上已经接好个人微信。
 
 ## 前提
 
-1. 已安装并启用 [`astrbot_plugin_wechat_agent`](https://github.com/heimixieb/astrbot_plugin_wechat_agent)（微信个人号适配器）。
+1. 已安装并启用 `astrbot_plugin_xiaoning_wechat`（小柠WeChat 微信适配器）。旧的第三方 `astrbot_plugin_wechat_agent` 不要同时安装。
 2. AstrBot 里有一个启用的「微信 (agent-wechat)」平台。
 3. 微信平台的「自动扫码登录」开着时，适配器才会生成登录码。准备扫码时可以先打开；登录成功后适配器会删掉二维码，这时就可以把自动扫码登录关回去。
 
 > 如果这个微信号有过风控记录，建议平时把「自动扫码登录」关着，本人准备扫码时再临时打开，只扫一次，登录成功后马上关回去；不要让它无人值守地反复刷新二维码。
+
+> 兼容说明：小柠WeChat 适配器沿用历史二维码目录 `data/plugin_data/astrbot_plugin_wechat_agent/<平台ID>/login_qr.png`。这个目录名只是兼容旧版本，不需要也没有安装旧第三方适配器。
 
 ## 安装
 
@@ -85,7 +87,7 @@
 
 **面板里没有找到微信平台**
 
-AstrBot 里没有启用的 `wechat_agent` 平台。先装好微信个人号适配器并添加对应平台，然后刷新页面。
+AstrBot 里没有启用的 `wechat_agent` 平台。先装好小柠WeChat适配器并添加对应平台，然后刷新页面。
 
 **面板显示「现在没有待扫的码」**
 
@@ -93,7 +95,7 @@ AstrBot 里没有启用的 `wechat_agent` 平台。先装好微信个人号适�
 
 **面板里的码显示「可能已过期」**
 
-微信适配器正在换码，等 20 秒左右会自动替换。也可以在面板里点「立即刷新」再检查一次。
+小柠WeChat适配器正在换码，等 20 秒左右会自动替换。也可以在面板里点「立即刷新」再检查一次。
 
 **面板接口读取失败**
 
@@ -107,7 +109,7 @@ AstrBot 里没有启用的 `wechat_agent` 平台。先装好微信个人号适�
 
 **回复「没找到微信平台」**
 
-AstrBot 里没有启用的 `wechat_agent` 平台。先装好微信个人号适配器并添加对应平台。
+AstrBot 里没有启用的 `wechat_agent` 平台。先装好小柠WeChat适配器并添加对应平台。
 
 **回复「现在没有待扫的微信登录码」**
 
@@ -115,7 +117,7 @@ AstrBot 里没有启用的 `wechat_agent` 平台。先装好微信个人号适�
 
 **二维码扫不出来**
 
-直接看面板里的大图，或者打开适配器保存的原图：`data/plugin_data/astrbot_plugin_wechat_agent/<平台ID>/login_qr.png`。也可以在深色模式下看面板的白色二维码区域。
+直接看面板里的大图，或者打开适配器保存的原图：`data/plugin_data/astrbot_plugin_wechat_agent/<平台ID>/login_qr.png`（目录名是兼容旧版本的路径，小柠WeChat也会写这里）。也可以在深色模式下看面板的白色二维码区域。
 
 **扫码后应该做什么**
 
@@ -130,10 +132,12 @@ AstrBot 里没有启用的 `wechat_agent` 平台。先装好微信个人号适�
 ## 兼容性
 
 - AstrBot `>= 4.29.0`
-- 需要 `astrbot_plugin_wechat_agent`（微信个人号适配器）
+- 需要 `astrbot_plugin_xiaoning_wechat`（小柠WeChat 微信适配器）
+- 二维码数据目录继续兼容旧路径 `astrbot_plugin_wechat_agent`，不需要安装旧第三方适配器
 
 ## 更新记录
 
+- 文档更新：适配器说明切换为小柠WeChat；二维码数据目录保持旧路径兼容。
 - `v1.1.0`：新增 AstrBot 独立面板页面，可在 WebUI 里直接查看、自动刷新和切换微信平台；保留原来的聊天指令。
 - `v1.0.0`：初始版本，通过聊天指令发送微信登录码。
 
